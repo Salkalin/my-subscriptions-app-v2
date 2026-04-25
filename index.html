@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Подписки — Мобильное приложение</title>
+  <meta charset="UTF-8"/>
+  <!-- PROTECTED: meta type -->
+  <meta name="type" value="presentation" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    /* === PROTECTED: Framework Reset === */
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Montserrat',system-ui,sans-serif;background:#000;overflow:hidden;height:100vh;display:flex;flex-direction:column}
+
+    /* === PROTECTED: Slide Transition Engine === */
+    .slide{opacity:0;transform:translateX(60px);transition:all .5s cubic-bezier(.4,0,.2,1);pointer-events:none;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:40px}
+    .slide.active{opacity:1;transform:translateX(0);pointer-events:auto}
+    .slide.prev{opacity:0;transform:translateX(-60px)}
+
+    /* === EDITABLE: Slide Content Styles === */
+    .slide i.fa-solid,.slide i.fa-regular,.slide i.fa-brands{color:inherit}
+    .nav-link{cursor:pointer;transition:transform .15s, filter .15s}
+    .nav-link:hover{filter:brightness(1.15)}
+    .nav-link:active{transform:scale(.96)}
+    .hint-pulse{position:absolute;top:54px;right:24px;background:rgba(167,139,250,.15);border:1px solid rgba(167,139,250,.35);color:#c4b5fd;font-size:11px;font-weight:500;padding:6px 12px;border-radius:999px;display:flex;align-items:center;gap:6px;z-index:5;backdrop-filter:blur(10px);animation:hintFloat 2s ease-in-out infinite}
+    @keyframes hintFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+
+    /* Mobile frame */
+    .phone{width:390px;height:780px;background:#0b0b0f;border-radius:44px;border:10px solid #1a1a22;box-shadow:0 40px 100px rgba(0,0,0,.6),0 0 0 2px rgba(255,255,255,.04);position:relative;overflow:hidden;display:flex;flex-direction:column;color:#fff;font-family:'Montserrat',sans-serif}
+    .phone::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:120px;height:28px;background:#000;border-radius:0 0 18px 18px;z-index:100}
+    .status-bar{display:flex;justify-content:space-between;align-items:center;padding:14px 28px 6px;font-size:13px;font-weight:600;color:#fff;z-index:2;position:relative}
+    .status-bar .right{display:flex;gap:5px;align-items:center;font-size:11px}
+    .screen-body{flex:1;overflow:hidden;position:relative;display:flex;flex-direction:column}
+    .tab-bar{display:flex;justify-content:space-around;align-items:center;padding:10px 18px 22px;background:rgba(18,18,24,.95);backdrop-filter:blur(20px);border-top:1px solid rgba(255,255,255,.05);position:relative}
+    .tab-item{display:flex;flex-direction:column;align-items:center;gap:3px;color:#666;font-size:10px;font-weight:500;cursor:pointer;padding:6px 10px}
+    .tab-item.active{color:#a78bfa}
+    .tab-item i{font-size:18px}
+    .tab-plus{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#a78bfa,#6366f1);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;box-shadow:0 10px 24px rgba(99,102,241,.5);margin-top:-18px}
+
+    /* Slide title */
+    .slide-label{position:absolute;top:24px;left:24px;color:#555;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;z-index:5}
+    .slide-sub{position:absolute;top:24px;right:24px;color:#444;font-size:11px;font-weight:500;z-index:5}
+
+    /* Scrollable content */
+    .scroll{flex:1;overflow-y:auto;padding:8px 18px 14px;scrollbar-width:none}
+    .scroll::-webkit-scrollbar{display:none}
+
+    /* Shared cards */
+    .card{background:rgba(30,30,40,.7);border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:16px}
+    .chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:rgba(167,139,250,.15);color:#c4b5fd;font-size:10px;font-weight:600}
+
+    /* Onboarding */
+    .onb-bg1{background:radial-gradient(ellipse at top,#312e81 0%,#0f0f1a 60%)}
+    .onb-bg2{background:radial-gradient(ellipse at top right,#831843 0%,#0f0f1a 60%)}
+    .onb-bg3{background:radial-gradient(ellipse at bottom,#065f46 0%,#0f0f1a 60%)}
+
+    /* Auth screen */
+    .auth-bg{background:linear-gradient(180deg,#1a1a2e 0%,#0b0b0f 100%)}
+    .social-btn{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;cursor:pointer}
+
+    /* Dashboard */
+    .dash-bg{background:#0b0b0f}
+    .greeting{font-size:13px;color:#8b8b95;font-weight:500}
+    .user-name{font-size:20px;font-weight:700;color:#fff;margin-top:2px}
+    .budget-card{background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 50%,#ec4899 100%);border-radius:24px;padding:18px;position:relative;overflow:hidden}
+    .budget-card::after{content:"";position:absolute;right:-30px;top:-30px;width:140px;height:140px;background:radial-gradient(circle,rgba(255,255,255,.15),transparent 70%);border-radius:50%}
+    .mini-stat{background:rgba(30,30,40,.7);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:12px}
+    .mini-stat-label{font-size:10px;color:#8b8b95;font-weight:500;text-transform:uppercase;letter-spacing:.05em}
+    .mini-stat-val{font-size:18px;color:#fff;font-weight:700;margin-top:4px}
+
+    .action-tile{background:rgba(30,30,40,.7);border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;transition:all .2s}
+    .action-tile:hover{background:rgba(40,40,52,.8)}
+    .action-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff}
+
+    .sub-row{display:flex;align-items:center;gap:12px;padding:12px;background:rgba(30,30,40,.5);border:1px solid rgba(255,255,255,.04);border-radius:16px;margin-bottom:8px}
+    .sub-logo{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;flex-shrink:0}
+    .sub-name{font-size:13px;font-weight:600;color:#fff}
+    .sub-date{font-size:11px;color:#8b8b95;margin-top:2px}
+    .sub-amount{font-size:14px;font-weight:700;color:#fff;margin-left:auto}
+
+    /* Notifications */
+    .notif-item{display:flex;gap:12px;padding:14px;background:rgba(30,30,40,.5);border:1px solid rgba(255,255,255,.04);border-radius:16px;margin-bottom:10px}
+    .notif-ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px;color:#fff}
+
+    /* Analytics */
+    .donut-wrap{display:flex;align-items:center;justify-content:center;padding:10px 0}
+    .donut{width:150px;height:150px;border-radius:50%;background:conic-gradient(#a78bfa 0 35%,#f472b6 35% 58%,#34d399 58% 78%,#fbbf24 78% 92%,#60a5fa 92% 100%);display:flex;align-items:center;justify-content:center;position:relative}
+    .donut::before{content:"";position:absolute;inset:22px;border-radius:50%;background:#0b0b0f}
+    .donut-center{position:relative;text-align:center;z-index:2}
+
+    /* Marketplace */
+    .mp-card{background:rgba(30,30,40,.7);border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:14px;display:flex;gap:12px;align-items:center}
+
+    /* Feed */
+    .feed-card{background:rgba(30,30,40,.5);border:1px solid rgba(255,255,255,.04);border-radius:18px;padding:14px;margin-bottom:12px}
+
+    /* Wallet */
+    .wallet-card{background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid rgba(148,163,184,.2);border-radius:22px;padding:20px;position:relative;overflow:hidden}
+
+    /* Profile */
+    .profile-item{display:flex;align-items:center;gap:14px;padding:14px;background:rgba(30,30,40,.5);border-radius:14px;margin-bottom:6px;cursor:pointer}
+    .profile-ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff}
+
+    /* Calendar */
+    .cal-day{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;font-size:11px;color:#8b8b95;position:relative}
+    .cal-day.has{background:rgba(167,139,250,.15);color:#c4b5fd;font-weight:600}
+    .cal-day.today{background:#a78bfa;color:#fff;font-weight:700}
+
+    /* Add subscription */
+    .field{margin-bottom:12px}
+    .field-label{font-size:11px;color:#8b8b95;font-weight:500;margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+    .field-input{width:100%;background:rgba(30,30,40,.7);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:12px 14px;color:#fff;font-size:13px;font-family:inherit}
+    .cat-chip{padding:8px 12px;border-radius:10px;background:rgba(30,30,40,.7);border:1px solid rgba(255,255,255,.06);font-size:11px;color:#c4b5fd;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+    .cat-chip.active{background:rgba(167,139,250,.2);border-color:#a78bfa;color:#fff}
+
+    /* === PROTECTED: UI Controls === */
+    .btn{display:flex;align-items:center;gap:6px;padding:6px 14px;border:none;border-radius:980px;background:rgba(255,255,255,.07);color:rgba(255,255,255,.85);font-size:13px;cursor:pointer;transition:all .2s;font:inherit;height:2rem;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+    .btn:hover{background:rgba(255,255,255,.15)}
+    .btn:active{transform:scale(.96)}
+    .btn:disabled{opacity:.25;cursor:not-allowed;transform:none}
+    .xmenu{position:absolute;bottom:100%;left:0;margin-bottom:8px;background:rgba(30,30,30,.9);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:6px;display:none;flex-direction:column;gap:1px;min-width:220px;box-shadow:0 12px 48px rgba(0,0,0,.6);z-index:100}
+    .xmenu.open{display:flex}
+    .xi{display:flex;align-items:center;gap:10px;padding:8px 12px;border:none;border-radius:10px;background:0;color:rgba(255,255,255,.85);font-size:13px;cursor:pointer;transition:all .15s;font:inherit;text-align:left;white-space:nowrap}
+    .xi:hover{background:rgba(255,255,255,.08)}
+    .xi i{width:20px;text-align:center;font-size:15px}
+    .xi .ext{margin-left:auto;font-size:10px;color:#666;background:rgba(255,255,255,.06);padding:2px 7px;border-radius:6px;font-weight:500}
+    .toast{position:fixed;top:20px;right:20px;background:rgba(30,30,30,.9);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.85);padding:12px 18px;border-radius:14px;font-size:13px;z-index:1000;transform:translateY(-20px);opacity:0;transition:all .35s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;gap:10px;box-shadow:0 12px 48px rgba(0,0,0,.5);max-width:300px}
+    .toast.show{transform:translateY(0);opacity:1}
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:2000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s}
+    .modal-overlay.open{opacity:1;pointer-events:auto}
+    .modal{background:rgba(30,30,30,.95);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:32px;max-width:420px;width:90%;color:rgba(255,255,255,.9);box-shadow:0 24px 80px rgba(0,0,0,.6);transform:scale(.95) translateY(10px);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+    .modal-overlay.open .modal{transform:scale(1) translateY(0)}
+    .modal h3{font-size:18px;font-weight:600;margin-bottom:8px}
+    .modal p{font-size:14px;color:rgba(255,255,255,.6);line-height:1.5;margin-bottom:20px}
+    .modal-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:none;border-radius:12px;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s;font:inherit}
+    .modal-btn:hover{transform:translateY(-1px)}
+    .modal-btn.primary{background:rgba(255,255,255,.12);color:#fff}
+    .modal-btn.primary:hover{background:rgba(255,255,255,.2)}
+    .progress-wrap{height:2px;background:rgba(255,255,255,.05)}
+    .progress-fill{height:100%;background:rgba(255,255,255,.4);transition:width .5s cubic-bezier(.4,0,.2,1);border-radius:9px}
+    .bar{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;background:rgba(18,18,18,.8);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px)}
+    .counter{color:rgba(255,255,255,.3);font-size:13px;min-width:40px;text-align:center;margin:0 8px;font-weight:500}
+  </style>
+</head>
+<body>
+  <!-- PROTECTED: Progress Bar -->
+  <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+
+  <!-- EDITABLE: Slides Container — modify only slide inner content -->
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden" id="slidesContainer">
+
+    <!-- SLIDE 1: Onboarding 1 -->
+    <div class="slide active" style="background:linear-gradient(135deg,#0f0f1a,#1a1a2e)" data-slide="0">
+      <div style="display:none">1 / 13</div>
+      <div class="slide-label">01 · Онбординг</div>
+      <div class="slide-sub">Знакомство</div>
+      <div class="hint-pulse"><i class="fa-solid fa-hand-pointer"></i>Кликните чтобы пройти</div>
+      <div class="phone onb-bg1">
+        <div class="status-bar"><span>9:41</span><div class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div></div>
+        <div style="flex:1;padding:40px 28px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center">
+          <div style="width:180px;height:180px;border-radius:40px;background:linear-gradient(135deg,#6366f1,#a78bfa);display:flex;align-items:center;justify-content:center;box-shadow:0 30px 60px rgba(99,102,241,.4);margin-bottom:40px;position:relative">
+            <i class="fa-solid fa-layer-group" style="font-size:70px;color:#fff"></i>
+            <div style="position:absolute;top:-12px;right:-12px;background:#ec4899;width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 20px rgba(236,72,153,.5)"><i class="fa-solid fa-ruble-sign" style="color:#fff;font-size:18px"></i></div>
+          </div>
+          <h2 style="color:#fff;font-size:26px;font-weight:700;margin-bottom:14px;line-height:1.2">Все подписки<br/>в одном месте</h2>
+          <p style="color:#a0a0b0;font-size:14px;line-height:1.5;margin-bottom:30px">Собирайте Яндекс.Плюс, VK Музыку, Ки��опоиск и десятки других сервисов в едином кабинете</p>
+          <div style="display:flex;gap:6px;margin-bottom:28px"><div style="width:20px;height:6px;border-radius:3px;background:#a78bfa"></div><div style="width:6px;height:6px;border-radius:3px;background:#333"></div><div style="width:6px;height:6px;border-radius:3px;background:#333"></div></div>
+          <button class="nav-link" data-go="1" style="width:100%;padding:14px;border-radius:16px;border:none;background:linear-gradient(135deg,#6366f1,#a78bfa);color:#fff;font-weight:600;font-size:14px;font-family:inherit">Далее</button>
+          <button class="nav-link" data-go="3" style="margin-top:10px;background:none;border:none;color:#666;font-size:12px;font-family:inherit">Пропустить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 2: Onboarding 2 -->
+    <div class="slide" style="background:linear-gradient(135deg,#0f0f1a,#1a1a2e)" data-slide="1">
+      <div style="display:none">2 / 13</div>
+      <div class="slide-label">02 · Онбординг</div>
+      <div class="slide-sub">Экономия</div>
+      <div class="phone onb-bg2">
+        <div class="status-bar"><span>9:41</span><div class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div></div>
+        <div style="flex:1;padding:40px 28px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center">
+          <div style="width:180px;height:180px;border-radius:40px;background:linear-gradient(135deg,#ec4899,#f43f5e);display:flex;align-items:center;justify-content:center;box-shadow:0 30px 60px rgba(236,72,153,.4);margin-bottom:40px;position:relative">
+            <i class="fa-solid fa-chart-line" style="font-size:70px;color:#fff"></i>
+            <div style="position:absolute;bottom:-10px;left:-14px;background:#fbbf24;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:700;color:#78350f;box-shadow:0 10px 20px rgba(251,191,36,.4)">-4 200 ₽/мес</div>
+          </div>
+          <h2 style="color:#fff;font-size:26px;font-weight:700;margin-bottom:14px;line-height:1.2">Экономьте<br/>на автопродлении</h2>
+          <p style="color:#a0a0b0;font-size:14px;line-height:1.5;margin-bottom:30px">Аналитика покажет «мёртвые» подписки и предложит дешёвые аналоги на российском рынке</p>
+          <div style="display:flex;gap:6px;margin-bottom:28px"><div style="width:6px;height:6px;border-radius:3px;background:#333"></div><div style="width:20px;height:6px;border-radius:3px;background:#ec4899"></div><div style="width:6px;height:6px;border-radius:3px;background:#333"></div></div>
+          <button class="nav-link" data-go="2" style="width:100%;padding:14px;border-radius:16px;border:none;background:linear-gradient(135deg,#ec4899,#f43f5e);color:#fff;font-weight:600;font-size:14px;font-family:inherit">Далее</button>
+          <button class="nav-link" data-go="3" style="margin-top:10px;background:none;border:none;color:#666;font-size:12px;font-family:inherit">Пропустить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 3: Onboarding 3 -->
+    <div class="slide" style="background:linear-gradient(135deg,#0f0f1a,#1a1a2e)" data-slide="2">
+      <div style="display:none">3 / 13</div>
+      <div class="slide-label">03 · Онбординг</div>
+      <div class="slide-sub">Контроль</div>
+      <div class="phone onb-bg3">
+        <div class="status-bar"><span>9:41</span><div class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div></div>
+        <div style="flex:1;padding:40px 28px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center">
+          <div style="width:180px;height:180px;border-radius:40px;background:linear-gradient(135deg,#10b981,#059669);display:flex;align-items:center;justify-content:center;box-shadow:0 30px 60px rgba(16,185,129,.4);margin-bottom:40px;position:relative">
+            <i class="fa-solid fa-bell" style="font-size:70px;color:#fff"></i>
+            <div style="position:absolute;top:-8px;right:-8px;background:#ef4444;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700">3</div>
+          </div>
+          <h2 style="color:#fff;font-size:26px;font-weight:700;margin-bottom:14px;line-height:1.2">Всегда знайте<br/>о списаниях</h2>
+          <p style="color:#a0a0b0;font-size:14px;line-height:1.5;margin-bottom:30px">Умные уведомления за 7, 3 или 1 день: пуш, email, календарь. Без сюрпризов на балансе</p>
+          <div style="display:flex;gap:6px;margin-bottom:28px"><div style="width:6px;height:6px;border-radius:3px;background:#333"></div><div style="width:6px;height:6px;border-radius:3px;background:#333"></div><div style="width:20px;height:6px;border-radius:3px;background:#10b981"></div></div>
+          <button class="nav-link" data-go="3" style="width:100%;padding:14px;border-radius:16px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:600;font-size:14px;font-family:inherit">Начать</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 4: Login -->
+    <div class="slide" style="background:linear-gradient(135deg,#0f0f1a,#1a1a2e)" data-slide="3">
+      <div style="display:none">4 / 13</div>
+      <div class="slide-label">04 · Авторизация</div>
+      <div class="slide-sub">Вход / Регистрация</div>
+      <div class="phone auth-bg">
+        <div class="status-bar"><span>9:41</span><div class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div></div>
+        <div style="flex:1;padding:34px 26px 20px;display:flex;flex-direction:column">
+          <div style="text-align:center;margin-bottom:28px">
+            <div style="width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,#6366f1,#a78bfa);display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px;box-shadow:0 10px 24px rgba(99,102,241,.4)"><i class="fa-solid fa-layer-group" style="font-size:24px;color:#fff"></i></div>
+            <h2 style="color:#fff;font-size:22px;font-weight:700;margin-bottom:6px">С возвращением</h2>
+            <p style="color:#8b8b95;font-size:13px">Войдите, чтобы управлять подписками</p>
+          </div>
+          <div style="margin-bottom:14px">
+            <div style="background:rgba(30,30,40,.7);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:4px 14px;display:flex;align-items:center;gap:10px">
+              <span style="color:#fff;font-size:14px;font-weight:600">🇷🇺 +7</span>
+              <div style="width:1px;height:24px;background:rgba(255,255,255,.1)"></div>
+              <input style="flex:1;background:none;border:none;outline:none;color:#fff;font-size:15px;padding:14px 0;font-family:inherit" value="900 123-45-67" readonly/>
+            </div>
+          </div>
+          <button class="nav-link" data-go="4" style="width:100%;padding:14px;border-radius:14px;border:none;background:linear-gradient(135deg,#6366f1,#a78bfa);color:#fff;font-weight:600;font-size:14px;font-family:inherit;margin-bottom:18px">Получить код</button>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px"><div style="flex:1;height:1px;background:rgba(255,255,255,.08)"></div><span style="color:#666;font-size:11px">или через соцсети</span><div style="flex:1;height:1px;background:rgba(255,255,255,.08)"></div></div>
+          <div style="display:flex;justify-content:center;gap:14px;margin-bottom:24px">
+            <div class="social-btn nav-link" data-go="4" style="background:#0077ff"><i class="fa-brands fa-vk"></i></div>
+            <div class="social-btn nav-link" data-go="4" style="background:#229ed9"><i class="fa-brands fa-telegram"></i></div>
+            <div class="social-btn nav-link" data-go="4" style="background:#ffcc00;color:#000"><span style="font-weight:900;font-size:18px">Я</span></div>
+            <div class="social-btn nav-link" data-go="4" style="background:rgba(255,255,255,.1)"><i class="fa-brands fa-apple"></i></div>
+          </div>
+          <div style="margin-top:auto;text-align:center">
+            <button class="nav-link" data-go="4" style="width:100%;padding:13px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#c4b5fd;font-size:13px;font-weight:600;font-family:inherit"><i class="fa-solid fa-user-secret" style="margin-right:6px;color:#c4b5fd"></i>Гостевой режим</button>
+            <p style="color:#555;font-size:10px;margin-top:14px;line-height:1.5">Продолжая, вы принимаете <span style="color:#a78bfa">условия</span> и <span style="color:#a78bfa">политику конфиденциальности</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 5: Dashboard (Home) -->
+    <div class="slide" style="background:linear-gradient(135deg,#0f0f1a,#1a1a2e)" data-slide="4">
+      <div style="display:none">5 / 13</div>
+      <div class="slide-label">05 · Главная</div>
+      <div class="slide-sub">Дашборд</div>
+      <div class="phone dash-bg">
+        <div class="status-bar"><span>9:41</span><div class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div></div>
+        <div class="screen-body">
+          <div style="padding:10px 18px 6px;display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="greeting"><i class="fa-solid fa-sun" style="color:#fbbf24;margin-right:4px"></i>Доброе утро</div>
+              <div class="user-name">Алексей 👋</div>
+            </div>
+            <div class="nav-link" data-go="5" style="position:relative;width:42px;height:42px;border-radius:14px;background:rgba(30,30,40,.8);display:flex;align-items:center;justify-content:center;cursor:pointer">
+              <i class="fa-solid fa-bell" style="color:#fff;font-size:16px"></i>
+              <div style="position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#ef4444;border:2px solid #0b0b0f"></div>
+            </div>
+          </div>
+          <div class="scroll">
+            <div class="budget-card" style="margin-top:8px">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;position:relative;z-index:2">
+                <div>
+                  <div style="color:rgba(255,255,255,.7);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.05em">Ваш бюджет · Ноябрь</div>
+                  <div style="color:#fff;font-size:28px;font-weight:700;margin-top:4px">4 280 ₽</div>
+                  <div style="color:rgba(255,255,255,.7);font-size:11px;margin-top:2px">из 5 000 ₽ · осталось 720 ₽</div>
+                </div>
+                <div style="background:rgba(255,255,255,.2);padding:5px 10px;border-radius:999px;font-size:10px;font-weight:600;color:#fff">86%</div>
+              </div>
+              <div style="height:6px;background:rgba(0,0,0,.2);border-radius:3px;overflow:hidden;position:relative;z-index:2"><div style="height:100%;width:86%;background:#fff;border-radius:3px"></div></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px">
+              <div class="mini-stat"><div class="mini-stat-label">В год</div><div class="mini-stat-val">51 360 ₽</div></div>
+              <div class="mini-stat"><div class="mini-stat-label">Ср. чек</div><div class="mini-stat-val">612 ₽</div></div>
+              <div class="mini-stat"><div class="mini-stat-label">Активные</div><div class="mini-stat-val">7 шт</div></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+              <div class="card nav-link" data-go="11" style="padding:14px;cursor:pointer">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><i class="fa-solid fa-wallet" style="color:#10b981;font-size:16px"></i><i class="fa-solid fa-chevron-right" style="color:#444;font-size:11px"></i></div>
+                <div style="color:#8b8b95;font-size:10px;text-transform:uppercase;letter-spacing:.05em;font-weight:500">Кошелёк</div>
+                <div style="color:#fff;font-size:18px;font-weight:700;margin-top:2px">12 450 ₽</div>
+              </div>
+              <div class="card nav-link" data-go="6" style="padding:14px;cursor:pointer">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><i class="fa-solid fa-chart-pie" style="color:#a78bfa;font-size:16px"></i><i class="fa-solid fa-chevron-right" style="color:#444;font-size:11px"></i></div>
+                <div style="color:#8b8b95;font-size:10px;text-transform:uppercase;letter-spacing:.05em;font-weight:500">Аналитика</div>
+                <div style="color:#fff;font-size:18px;font-weight:700;margin-top:2px">Отчёт</div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px">
+              <div class="action-tile nav-link" data-go="8"><div class="action-icon" style="background:linear-gradient(135deg,#6366f1,#a78bfa)"><i class="fa-solid fa-plus"></i></div><span style="color:#fff;font-size:10px;font-weight:500">Добавить</span></div>
+              <div class="action-tile nav-link" data-go="11"><div class="action-icon" style="background:linear-gradient(135deg,#ec4899,#f43f5e)"><i class="fa-solid fa-calendar-days"></i></div><span style="color:#fff;font-size:10px;font-weight:500">Календарь</span></div>
+              <div class="action-tile nav-link" data-go="11"><div class="action-icon" style="background:linear-gradient(135deg,#10b981,#059669)"><i class="fa-solid fa-clock-rotate-left"></i></div><span style="color:#fff;font-size:10px;font-weight:500">История</span></div>
+              <div class="action-tile nav-link" data-go="9"><div class="action-icon" style="background:linear-gradient(135deg,#f59e0b,#dc2626)"><i class="fa-solid fa-store"></i></div><span style="color:#fff;font-size:10px;font-weight:500">Маркет</span></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;margin-bottom:10px">
+              <div style="color:#fff;font-size:15px;font-weight:700">Ближайшие списания</div>
+              <div class="chip"><i class="fa-solid fa-sliders" style="color:#c4b5fd;font-size:9px"></i>3 дня</div>
+            </div>
+            <div class="sub-row"><div class="sub-logo" style="background:#ffcc00;color:#000">Я</div><div><div class="sub-name">Яндекс Плюс</div><div class="sub-date">Завтра · 14 ноября</div></div><div class="sub-amount">399 ₽</div></div>
+            <div class="sub-row"><div class="sub-logo" style="background:#0077ff">VK</div><div><div class="sub-name">VK Музыка</div><div class="sub-date">16 ноября</div></div><div class="sub-amount">199 ₽</div></div>
+            <div class="sub-row"><div class="sub-logo" style="background:#ff3333">KP</div><div><div class="sub-name">Кинопоиск</div><div class="sub-date">16 ноября</div></div><div class="sub-amount">299 ₽</div></div>
+          </div>
+          <div class="tab-bar">
+            <div class="tab-item active nav-link" data-go="4"><i class="fa-solid fa-house"></i><span>Главная</span></div>
+            <div class="tab-item nav-link" data-go="7"><i class="fa-solid fa-list"></i><span>Подписки</span></div>
+            <div class="tab-plus nav-link" data-go="8"><i class="fa-solid fa-plus"></i></div>
+            <div class="tab-item nav-link" data-go="10"><i class="fa-solid fa-newspaper"></i><span>Лента</span></div>
+            <div class="tab-item nav-link" data-go="12"><i class="fa-solid fa-user"></i><span>Профиль</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 6: Notifications -->
+    <div class="slide" style="background:linear-gradient(135deg,#0f0f1a,#1a1a2e)" data-slide="5">
+      <div style="display:none">6 / 13</div>
+      <div class="slide-label">06 · Уведомления</div>
+      <div class="slide-sub">Центр</div>
+      <div class="phone dash-bg">
+        <div class="status-bar"><span>9:41</span><div class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div></div>
+        <div class="screen-body">
+          <div style="padding:10px 18px;display:flex;justify-content:space-between;align-items:center">
+            <div style="display:flex;align-items:center;gap:10px"><div class="nav-link" data-go="4" style="width:36px;height:36px;border-radius:12px;background:rgba(30,30,40,.8);display:flex;align-items:center;justify-content:center;cursor:pointer"><i class="fa-solid fa-arrow-left" style="color:#fff;font-size:14px"></i></div><div style="color:#fff;font-size:17px;font-weight:700">Уведомления</div></div>
+            <div style="color:#a78bfa;font-size:12px;font-weight:600;cursor:pointer">Прочитать всё</div>
+          </div>
+          <div class="scroll">
+            <div style="color:#8b8b95;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 8px">Ближайшие списания</div>
+            <div class="notif-item"><div class="notif-ico" style="background:linear-gradient(135deg,#ef4444,#f97316)"><i class="fa-solid fa-ruble-sign"></i></div><div style="flex:1"><div style="color:#fff;font-size:13px;font-weight:600">Яндекс Плюс — завтра</div><div style="color:#8b8b95;font-size:11px;margin-top:3px;line-height:1.4">Списание 399 ₽ в 14:30. Убедитесь, что на счёте достаточно средств</div><div style="color:#555;font-size:10px;margin-top:6px">5 мин назад</div></div></div>
+            <div class="notif-item"><div class="notif-ico" style="background:linear-gradient(135deg,#f59e0b,#dc2626)"><i class="fa-solid fa-triangle-exclamation"></i></div><div style="flex:1"><div style="color:#fff;font-size:13px;font-weight:600">Бюджет почти исчерпан</div><div style="color:#8b8b95;font-size:11px;margin-top:3px;line-height:1.4">Вы потратили 86% месячного лимита на подписки</div><div style="color:#555;font-size:10px;margin-top:6px">2 часа назад</div></div></div>
+            <div style="color:#8b8b95;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin:14px 0 8px">Рекомендации</div>
+            <div class="notif-item"><div class="notif-ico" style="background:linear-gradient(135deg,#10b981,#059669)"><i class="fa-solid fa-piggy-bank"></i></div><div style="flex:1"><div style="color:#fff;font-size:13px;font-weight:600">Сэкономьте 1 188 ₽ в год</div><div style="color:#8b8b95;font-size:11px;margin-top:3px;line-height:1.4">Вы редко открываете Литрес. Предлагаем приостановить подписку</div><div style="color:#555;font-size:10px;margin-top:6px">Вчера</div></div></div>
+            <div class="notif-item"><div class="notif-ico" style="background:linear-gradient(135deg,#6366f1,#a78bfa)"><i class="fa-solid fa-bullhorn"></i></div><div style="flex:1"><div style="color:#fff;font-size:13px;font-weight:600">Новый партнёр — Okko</div><div style="color:#8b8b95;font-size:11px;margin-top:3px;line-height:1.4">Пробный период 30 дней бесплатно для пользователей приложения</div><div style="color:#555;font-size:10px;margin-top:6px">2 дня назад</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 7: Analytics -->
+    <div class="slide" style="background:linear-gradient(135deg,#0f0f1a,#1a1a2e)" data-slide="6">
+      <div style="display:none">7 / 13</div>
+      <div class="slide-label">07 · Аналитика</div>
+      <div class="slide-sub">Умная статистика</div>
+      <div class="phone dash-bg">
+        <div class="status-bar"><span>9:41</span><div class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div></div>
+        <div class="screen-body">
+          <div style="padding:10px 18px;display:flex;justify-content:space-between;align-items:center">
+            <div style="display:flex;align-items:center;gap:10px"><div class="nav-link" data-go="4" style="width:36px;height:36px;border-radius:12px;background:rgba(30,30,40,.8);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-arrow-left" style="color:#fff;font-size:14px"></i></div><div style="color:#fff;font-size:17px;font-weight:700">Аналитика</div></div>
+            <div style="display:flex;gap:4px;background:rgba(30,30,40,.8);padding:3px;border-radius:10px"><div style="padding:5px 9px;border-radius:7px;background:#a78bfa;color:#fff;font-size:10px;font-weight:600">Мес</div><div style="padding:5px 9px;color:#8b8b95;font-size:10px;font-weight:600">Год</div></div>
+          </div>
+          <div class="scroll">
+            <div class="card" style="margin-top:8px">
+              <div style="color:#8b8b95;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em">Траты по категориям</div>
+              <div class="donut-wrap"><div class="donut"><div class="donut-center"><div style="color:#fff;font-size:18px;font-weight:700">4 280 ₽</div><div style="color:#8b8b95;font-size:10px">за ноябрь</div></div></div></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+                <div style="display:flex;align-items:center;gap:6px"><div style="width:8px;height:8px;border-radius:2px;background:#a78bfa"></div><span style="color:#d0d0d5;font-size:11px">Развлечения</span><span style="margin-left:auto;color:#fff;font-size:11px;font-weight:600">35%</span></div>
+                <div style="display:flex;align-items:center;gap:6px"><div style="width:8px;height:8px;border-radius:2px;background:#f472b6"></div><span style="color:#d0d0d5;font-size:11px">Софт</span><span style="margin-left:auto;color:#fff;font-size:11px;font-weight:600">23%</span></div>
+                <div style="display:flex;align-items:center;gap:6px"><div style="width:8px;height:8px;border-radius:2px;background:#34d399"></div><span style="color:#d0d0d5;font-size:11px">Работа</span><span style="margin-left:auto;color:#fff;font-size:11px;font-weight:600">20%</span></div>
+                <div style="display:flex;align-items:center;gap:6px"><div style="width:8px;height:8px;border-radius:2px;background:#fbbf24"></div><span style="color:#d0d0d5;font-size:11px">Образование</span><span style="margin-left:auto;color:#fff;font-size:11px;font-weight:600">14%</span></div>
+              </div>
+            </div>
+            <div class="card" style="margin-top:12px;background:linear-gradient(135deg,rgba(239,68,68,.15),rgba(220,38,38,.05));border-color:rgba(239,68,68,.2)">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="width:36px;height:36px;border-radius:10px;background:#ef4444;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-ghost" style="color:#fff"></i></div><div><div style="color:#fff;font-size:13px;font-weight:700">Мёртвые подписки</div><div style="color:#8b8b95;font-size:11px">Не использовали 30+ дней</div></div></div>
+              <div style="background:rgba(0,0,0,.2);border-radius:12px;padding:10px;display:flex;align-items:center;gap:10px;margin-bottom:6px"><div class="sub-logo" style="width:32px;height:32px;background:#00b956;font-size:11px">Л</div><div><div style="color:#fff;font-size:12px;font-weight:600">Литрес</div><div style="color:#8b8b95;font-size:10px">Последний вход: 47 дн назад</div></div><button style="margin-left:auto;padding:6px 10px;border-radius:8px;background:#ef4444;color:#fff;border:none;font-size:10px;font-weight:600;font-family:inherit">Отменить</button></div>
+            </div>
+            <div class="card" style="margin-top:12px">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><div style="color:#fff;font-size:13px;font-weight:700"><i class="fa-solid fa-arrow-trend-up" style="color:#f472b6;margin-right:6px"></i>Рост цен</div><span style="color:#8b8b95;font-size:10px">история</span></div>
+              <div style="display:flex;align-items:center;gap:10px;padding:8px;background:rgba(0,0,0,.2);border-radius:10px"><div class="sub-logo" style="width:32px;height:32px;background:#ffcc00;color:#000;font-size:12px">Я</div><div style="flex:1"><div style="color:#fff;font-size:12px;font-weight:600">Яндекс Плюс <span style="color:#f472b6;font-size:10px;margin-left:4px">+30 ₽</span></div><div style="color:#8b8b95;font-size:10px">299 → 399 ₽ с марта</div></div><button style="padding:6px 10px;border-radius:8px;background:rgba(167,139,250,.2);color:#c4b5fd;border:none;font-size:10px;font-weight:600;font-family:inherit">Аналоги</button></div>
+            </div>
+            <div class="card" style="margin-top:12px;background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(5,150,105,.05));border-color:rgba(16,185,129,.2)">
+              <div style="color:#10b981;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Прогноз</div>
+              <div style="color:#fff;font-size:13px;font-weight:600;line-height:1.4">При текущем темпе вы потратите <span style="color:#34d399">54 840 ₽</span> в 2025, но сможете сэкономить <span style="color:#34d399">8 200 ₽</span>, следуя рекомендациям</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 8: Subscriptions list -->
+    <div class="slide" style="background:linear-gradient(135deg,#0f0f1a,#1a1a2e)" data-slide="7">
+      <div style="display:none">8 / 13</div>
+      <div class="slide-label">08 · Подписки</div>
+      <div class="slide-sub">Активные и архив</div>
+      <div class="phone dash-bg">
+        <div class="status-bar"><span>9:41</span><div class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div></div>
+        <div class="screen-body">
+          <div style="padding:10px 18px">
+            <div style="color:#fff;font-size:22px;font-weight:700;margin-bottom:10px">Подписки</div>
+            <div style="background:rgba(30,30,40,.7);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:8px;margin-bottom:10px"><i class="fa-solid fa-magnifying-glass" style="color:#666;font-size:12px"></i><span style="color:#666;font-size:12px">Поиск подписок…</span></div>
+            <div style="display:flex;gap:6px;margin-bottom:6px;overflow-x:auto">
+              <div class="chip" style="background:#a78bfa;color:#fff">Все · 7</div>
+              <div class="chip">Активные · 7</div>
+              <div class="chip">Архивные · 3</div>
+              <div class="chip">Семья</div>
+            </div>
+          </div>
+          <div class="scroll" style="padding-top:6px">
+            <div style="color:#8b8b95;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin:6px 0 8px">Развлечения · 3</div>
+            <div class="sub-row"><div class="sub-logo" style="background:#ffcc00;color:#000">Я</div><div style="flex:1"><div class="sub-name">Яндекс Плюс <span class="chip" style="font-size:8px;padding:2px 6px;margin-left:4px;background:rgba(251,191,36,.15);color:#fbbf24">семья</span></div><div class="sub-date">Списание через 1 день</div></div><div style="text-align:right"><div class="sub-amount">399 ₽</div><div style="color:#8b8b95;font-size:10px">/мес</div></div></div>
+            <div class="sub-row"><div class="sub-logo" style="background:#ff3333">KP</div><div style="flex:1"><div class="sub-name">Кинопоиск</div><div class="sub-date">Через 3 дня</div></div><div style="text-align:right"><div class="sub-amount">299 ₽</div><div style="color:#8b8b95;font-size:10px">/мес</div></div></div>
+            <div class="sub-row"><div class="sub-logo" style="background:#0077ff">VK</div><div style="flex:1"><div class="sub-name">VK Музыка</div><div class="sub-date">Через 3 дня</div></div><div style="text-align:right"><div class="sub-amount">199 ₽</div><div style="color:#8b8b95;font-size:10px">/мес</div></div></div>
+            <div style="color:#8b8b95;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin:12px 0 8px">Работа · 2</div>
+            <div class="sub-row"><div class="sub-logo" style="background:linear-gradient(135deg,#6366f1,#a78bfa)"><i class="fa-solid fa-n" style="color:#fff"></i></div><div style="flex:1"><div class="sub-name">Notion Personal</div><div class="sub-date">Через 12 дней</div></div><div style="text-align:right"><div class="sub-amount">890 ₽</div><div style="color:#8b8b95;font-size:10px">/мес</div></div></div>
+            <div class="sub-row"><div class="sub-logo" style="background:#1e1e1e"><i class="fa-brands fa-github" style="color:#fff"></i></div><div style="flex:1"><div class="sub-name">GitHub Pro</div><div class="sub-date">Через 18 дней</div></div><div style="text-align:right"><div class="sub-amount">420 ₽</div><div style="color:#8b8b95;font-size:10px">/мес</div></div></div>
+            <div style="color:#8b8b95;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin:12px 0 8px">Образование · 1</div>
+            <div class="sub-row"><div class="sub-logo" style="background:#00b956;color:#fff">Л</div><div style="flex:1"><div class="sub-name">Литрес <span class="chip" style="font-size:8px;padding:2px 6px;margin-left:4px;background:rgba(239,68,68,.15);color:#f87171">не исп.</span></div><div class="sub-date">Через 22 дня</div></div><div style="text-align:right"><div class="sub-amount">99 ₽</div><div style="color:#8b8b95;font-size:10px">/мес</div></div></div>
+          </div>
+          <div class="tab-bar">
+            <div class="tab-item nav-link" data-go="4"><i class="fa-solid fa-house"></i><span>Главная</span></div>
+            <div class="tab-item active nav-link" data-go="7"><i class="fa-solid fa-list"></i><span>Подписки</span></div>
+            <div class="tab-plus nav-link" data-go="8"><i class="fa-solid fa-plus"></i></div>
+            <div class="tab-item nav-link" data-go="10"><i class="fa-solid fa-newspaper"></i><span>Лента</span></div>
+            <div class="tab-item nav-link" data-go="12"><i class="fa-solid fa-user"></i><span>Профиль</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 9: Add subscription -->
+    <div class="slide" style="background:linear-gradient(135deg,#0f0f1a,#1a1a2e)" data-slide="8">
+      <div style="display:none">9 / 13</div>
+      <div class="slide-label">09 · Новая подписка</div>
+      <div class="slide-sub">Модалка добавления</div>
+      <div class="phone dash-bg">
+        <div class="status-bar"><span>9:41</span><div class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div></div>
+        <div class="screen-body">
+          <div style="padding:10px 18px;display:flex;justify-content:space-between;align-items:center">
+            <div class="nav-link" data-go="7" style="color:#8b8b95;font-size:12px;font-weight:600;cursor:pointer">Отмена</div>
+            <div style="color:#fff;font-size:15px;font-weight:700">Новая подписка</div>
+            <div class="nav-link" data-go="7" style="color:#a78bfa;font-size:12px;font-weight:600;cursor:pointer">Сохранить</div>
+          </div>
+          <div class="scroll">
+            <div style="text-align:center;margin:12px 0 18px">
+              <div style="width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg,#6366f1,#a78bfa);display:inline-flex;align-items:center;justify-content:center;position:relative;cursor:pointer"><i class="fa-solid fa-camera" style="color:#fff;font-size:22px"></i><div style="position:absolute;bottom:-4px;right:-4px;width:24px;height:24px;border-radius:50%;background:#0b0b0f;border:2px solid #a78bfa;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-plus" style="color:#a78bfa;font-size:9px"></i></div></div>
+            </div>
+            <div class="field"><div class="field-label">Название сервиса</div><input class="field-input" value="Окко" readonly/></div>
+            <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px" class="field">
+              <div><div class="field-label">Сумма</div><input class="field-input" value="399" readonly/></div>
+              <div><div class="field-label">Валюта</div><div class="field-input" style="display:flex;justify-content:space-between;align-items:center">₽ <i class="fa-solid fa-chevron-down" style="color:#666;font-size:10px"></i></div></div>
+            </div>
+            <div class="field"><div class="field-label">Периодичность</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <div class="cat-chip">День</div>
+                <div class="cat-chip">Неделя</div>
+                <div class="cat-chip active">Месяц</div>
+                <div class="cat-chip">Год</div>
+                <div class="cat-chip">Своё</div>
+              </div>
+            </div>
+            <div class="field"><div class="field-label">Следующее списание</div><div class="field-input" style="display:flex;justify-content:space-between;align-items:center">15 ноября 2025 <i class="fa-regular fa-calendar" style="color:#a78bfa;font-size:13px"></i></div></div>
+            <div class="field"><div class="field-label">Категория</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <div class="cat-chip active"><i class="fa-solid fa-film"></i>Развлечения</div>
+                <div class="cat-chip"><i class="fa-solid fa-code"></i>Софт</div>
+                <div class="cat-chip"><i class="fa-solid fa-briefcase"></i>Работа</div>
+                <div class="cat-chip"><i class="fa-solid fa-building-columns"></i>Банки</div>
+                <div class="cat-chip"><i class="fa-solid fa-phone"></i>Связь</div>
+                <div class="cat-chip"><i class="fa-solid fa-graduation-cap"></i>Обр-е</div>
+                <div class="cat-chip" style="background:rgba(167,139,250,.2);border-style:dashed"><i class="fa-solid fa-plus"></i>Новое</div>
+              </div>
+            </div>
+            <div class="field"><div class="field-label">Тег</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <div class="cat-chip">#личное</div>
+                <div class="cat-chip active">#семья</div>
+                <div class="cat-chip">#работа</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 10: Marketplace -->
+    <div class="slide" style="background:linear-gradient(135deg,#0f0f1a,#1a1a2e)" data-slide="9">
+      <div style="display:none">10 / 13</div>
+      <div class="slide-label">10 · Маркетплейс</div>
+      <div class="slide-sub">Каталог сервисов</div>
+      <div class="phone dash-bg">
+        <div class="status-bar"><span>9:41</span><div class="right"><i class="fa-solid fa-signal"></i><i class="fa-solide fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div></div>
+        <div class="screen-body">
+          <div style="padding:10px 18px"><div style="color:#fff;font-size:22px;font-weight:700;margin-bottom:4px">Маркетплейс</div><div style="color:#8b8b95;font-size:12px;margin-bottom:10px">Все подписки российского рынка</div>
+            <div style="background:rgba(30,30,40,.7);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:8px"><i class="fa-solid fa-magnifying-glass" style="color:#666;font-size:12px"></i><span style="color:#666;font-size:12px">Найти сервис…</span></div>
+          </div>
+          <div class="scroll">
+            <div style="display:flex;gap:6px;margin:6px 0 12px;overflow-x:auto;padding-bottom:4px">
+              <div class="chip" style="background:#a78bfa;color:#fff">🔥 Популярное</div>
+              <div class="chip">🎁 Промо</div>
+              <div class="chip">✍️ Авторские</div>
+              <div class="chip">🎬 Кино</div>
+              <div class="chip">🎵 Музыка</div>
+            </div>
+            <div class="card" style="padding:14px;background:linear-gradient(135deg,rgba(251,191,36,.15),rgba(245,158,11,.05));border-color:rgba(251,191,36,.2);margin-bottom:10px">
+              <div style="display:flex;align-items:center;gap:10px"><div style="width:40px;height:40px;border-radius:12px;background:#fbbf24;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-gift" style="color:#78350f"></i></div><div style="flex:1"><div style="color:#fff;font-size:13px;font-weight:700">30 дней бесплатно</div><div style="color:#fbbf24;font-size:11px">Okko, VK Музыка, МТС KION</div></div><i class="fa-solid fa-chevron-right" style="color:#666"></i></div>
+            </div>
+            <div style="color:#8b8b95;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin:6px 0 8px">Популярные сервисы</div>
+            <div class="mp-card" style="margin-bottom:8px"><div class="sub-logo" style="background:#ffcc00;color:#000">Я</div><div style="flex:1"><div class="sub-name">Яндекс Плюс</div><div class="sub-date"><i class="fa-solid fa-star" style="color:#fbbf24;font-size:9px"></i> 4.8 · Развлечения</div></div><button style="padding:7px 12px;border-radius:10px;background:#a78bfa;color:#fff;border:none;font-size:11px;font-weight:600;font-family:inherit">399 ₽</button></div>
+            <div class="mp-card" style="margin-bottom:8px"><div class="sub-logo" style="background:#e50914;color:#fff">Ok</div><div style="flex:1"><div class="sub-name">Okko</div><div class="sub-date"><i class="fa-solid fa-star" style="color:#fbbf24;font-size:9px"></i> 4.7 · 30 дней free</div></div><button style="padding:7px 12px;border-radius:10px;background:rgba(16,185,129,.2);color:#34d399;border:1px solid rgba(16,185,129,.3);font-size:11px;font-weight:600;font-family:inherit">Пробно</button></div>
+            <div class="mp-card" style="margin-bottom:8px"><div class="sub-logo" style="background:#00b956">СР</div><div style="flex:1"><div class="sub-name">СберПрайм</div><div class="sub-date"><i class="fa-solid fa-star" style="color:#fbbf24;font-size:9px"></i> 4.6 · Универсальный</div></div><button style="padding:7px 12px;border-radius:10px;background:#a78bfa;color:#fff;border:none;font-size:11px;font-weight:600;font-family:inherit">299 ₽</button></div>
+            <div style="color:#8b8b95;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin:14px 0 8px">✍️ Авторские подписки</div>
+            <div class="mp-card"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#ec4899,#f43f5e);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">ДМ</div><div style="flex:1"><div class="sub-name">Дизайн-клуб Марины</div><div class="sub-date">1 284 подписчика</div></div><button style="padding:7px 12px;border-radius:10px;background:#a78bfa;color:#fff;border:none;font-size:11px;font-weight:600;font-family:inherit">590 ₽</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 11: Feed -->
+    <div class="slide" style="background:linear-gradient(135deg,#0f0f1a,#1a1a2e)" data-slide="10">
+      <div style="display:none">11 / 13</div>
+      <div class="slide-label">11 · Лента</div>
+      <div class="slide-sub">Новости и статьи</div>
+      <div class="phone dash-bg">
+        <div class="status-bar"><span>9:41</span><div class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div></div>
+        <div class="screen-body">
+          <div style="padding:10px 18px;display:flex;justify-content:space-between;align-items:center"><div style="color:#fff;font-size:22px;font-weight:700">Лента</div><div style="display:flex;gap:8px"><div class="nav-link" style="width:36px;height:36px;border-radius:12px;background:rgba(30,30,40,.8);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-magnifying-glass" style="color:#fff;font-size:13px"></i></div><div class="nav-link" style="width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#a78bfa);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-pen" style="color:#fff;font-size:13px"></i></div></div></div>
+          <div style="padding:0 18px 6px;display:flex;gap:6px;overflow-x:auto"><div class="chip" style="background:#a78bfa;color:#fff">Рекомендации</div><div class="chip">Новости</div><div class="chip">Обновления</div><div class="chip">Советы</div></div>
+          <div class="scroll" style="padding-top:10px">
+            <div class="feed-card">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#a78bfa);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-layer-group" style="color:#fff;font-size:14px"></i></div><div style="flex:1"><div style="color:#fff;font-size:12px;font-weight:600">Команда приложения <span style="color:#60a5fa;margin-left:4px"><i class="fa-solid fa-circle-check" style="font-size:10px"></i></span></div><div style="color:#8b8b95;font-size:10px">2 часа назад · <i class="fa-solid fa-bullhorn" style="font-size:9px"></i> Обновление</div></div><i class="fa-solid fa-ellipsis" style="color:#666"></i></div>
+              <div style="color:#fff;font-size:14px;font-weight:700;margin-bottom:6px">🎉 Запустили семейные подписки!</div>
+              <div style="color:#c0c0c5;font-size:12px;line-height:1.5;margin-bottom:10px">Теперь можно разделить оплату Яндекс Плюса, Okko и VK Музыки между 5 членами семьи прямо из приложения</div>
+              <div style="height:120px;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#ec4899);display:flex;align-items:center;justify-content:center;margin-bottom:10px"><i class="fa-solid fa-people-group" style="color:#fff;font-size:38px;opacity:.85"></i></div>
+              <div style="display:flex;gap:14px;color:#8b8b95;font-size:12px"><span><i class="fa-regular fa-heart" style="color:#ec4899"></i> 342</span><span><i class="fa-regular fa-comment" style="color:#60a5fa"></i> 28</span><span><i class="fa-solid fa-share" style="color:#34d399"></i> 14</span><span style="margin-left:auto"><i class="fa-regular fa-eye" style="color:#666"></i> 4.2K</span></div>
+            </div>
+            <div class="feed-card">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="width:36px;height:36px;border-radius:50%;background:#fbbf24;display:flex;align-items:center;justify-content:center;color:#78350f;font-weight:700">АП</div><div style="flex:1"><div style="color:#fff;font-size:12px;font-weight:600">Андрей Петров <span class="chip" style="font-size:8px;padding:2px 6px;margin-left:4px;background:rgba(251,191,36,.15);color:#fbbf24">Бизнес</span></div><div style="color:#8b8b95;font-size:10px">Вчера · Советы</div></div></div>
+              <div style="color:#fff;font-size:14px;font-weight:700;margin-bottom:6px">Как я сократил траты на подписки на 40%</div>
+              <div style="color:#c0c0c5;font-size:12px;line-height:1.5;margin-bottom:10px">5 лайфхаков, которые помогли мне экономить 2 400 ₽ в месяц. Главное — правильно использовать семейные тарифы и промокоды…</div>
+              <div style="display:flex;gap:14px;color:#8b8b95;font-size:12px"><span><i class="fa-solid fa-heart" style="color:#ec4899"></i> 1.2K</span><span><i class="fa-regular fa-comment" style="color:#60a5fa"></i> 87</span><span><i class="fa-solid fa-share" style="color:#34d399"></i> 45</span></div>
+            </div>
+          </div>
+          <div class="tab-bar">
+            <div class="tab-item nav-link" data-go="4"><i class="fa-solid fa-house"></i><span>Главная</span></div>
+            <div class="tab-item nav-link" data-go="7"><i class="fa-solid fa-list"></i><span>Подписки</span></div>
+            <div class="tab-plus nav-link" data-go="8"><i class="fa-solid fa-plus"></i></div>
+            <div class="tab-item active nav-link" data-go="10"><i class="fa-solid fa-newspaper"></i><span>Лента</span></div>
+            <div class="tab-item nav-link" data-go="12"><i class="fa-solid fa-user"></i><span>Профиль</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 12: Wallet + Calendar -->
+    <div class="slide" style="background:linear-gradient(135deg,#0f0f1a,#1a1a2e)" data-slide="11">
+      <div style="display:none">12 / 13</div>
+      <div class="slide-label">12 · Кошелёк и календарь</div>
+      <div class="slide-sub">Финансы и расписание</div>
+      <div style="display:flex;gap:24px;align-items:center">
+        <div class="phone dash-bg">
+          <div class="status-bar"><span>9:41</span><div class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div></div>
+          <div class="screen-body">
+            <div style="padding:10px 18px;display:flex;justify-content:space-between;align-items:center"><div style="display:flex;align-items:center;gap:10px"><div class="nav-link" data-go="4" style="width:36px;height:36px;border-radius:12px;background:rgba(30,30,40,.8);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-arrow-left" style="color:#fff;font-size:14px"></i></div><div style="color:#fff;font-size:17px;font-weight:700">Кошелёк</div></div><i class="fa-solid fa-ellipsis-vertical" style="color:#8b8b95"></i></div>
+            <div class="scroll">
+              <div class="wallet-card" style="margin-top:8px">
+                <div style="color:rgba(255,255,255,.6);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.05em">Баланс</div>
+                <div style="color:#fff;font-size:32px;font-weight:700;margin:4px 0 14px">12 450,00 ₽</div>
+                <div style="display:flex;gap:8px">
+                  <button style="flex:1;padding:11px;border-radius:12px;background:rgba(255,255,255,.15);color:#fff;border:none;font-size:12px;font-weight:600;font-family:inherit"><i class="fa-solid fa-plus" style="margin-right:4px"></i>Пополнить</button>
+                  <button style="flex:1;padding:11px;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.15);font-size:12px;font-weight:600;font-family:inherit"><i class="fa-solid fa-arrow-up-from-bracket" style="margin-right:4px"></i>Вывод</button>
+                </div>
+              </div>
+              <div class="card" style="margin-top:10px;padding:12px;background:linear-gradient(135deg,rgba(96,165,250,.15),rgba(37,99,235,.05));border-color:rgba(96,165,250,.2)">
+                <div style="display:flex;align-items:center;gap:10px"><div style="width:32px;height:32px;border-radius:10px;background:#3b82f6;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-snowflake" style="color:#fff;font-size:13px"></i></div><div style="flex:1"><div style="color:#fff;font-size:12px;font-weight:700">Заморозить подписку</div><div style="color:#8b8b95;font-size:10px">Временно приостановить списание</div></div></div>
+              </div>
+              <div style="color:#8b8b95;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin:12px 0 6px">Операции</div>
+              <div class="sub-row"><div class="sub-logo" style="background:#ff3333">KP</div><div style="flex:1"><div class="sub-name">Кинопоиск</div><div class="sub-date">Сегодня, 14:20</div></div><div style="color:#f87171;font-weight:700;font-size:13px">−299 ₽</div></div>
+              <div class="sub-row"><div class="sub-logo" style="background:#10b981"><i class="fa-solid fa-arrow-down" style="color:#fff"></i></div><div style="flex:1"><div class="sub-name">Пополнение</div><div class="sub-date">Вчера · Карта •• 4328</div></div><div style="color:#34d399;font-weight:700;font-size:13px">+5 000 ₽</div></div>
+              <div class="sub-row"><div class="sub-logo" style="background:#ffcc00;color:#000">Я</div><div style="flex:1"><div class="sub-name">Яндекс Плюс</div><div class="sub-date">14 ноября</div></div><div style="color:#f87171;font-weight:700;font-size:13px">−399 ₽</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="phone dash-bg">
+          <div class="status-bar"><span>9:41</span><div class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div></div>
+          <div class="screen-body">
+            <div style="padding:10px 18px;display:flex;justify-content:space-between;align-items:center"><div style="color:#fff;font-size:17px;font-weight:700">Календарь</div><div style="display:flex;gap:4px;background:rgba(30,30,40,.8);padding:3px;border-radius:10px"><div style="padding:4px 8px;color:#8b8b95;font-size:10px;font-weight:600">День</div><div style="padding:4px 8px;color:#8b8b95;font-size:10px;font-weight:600">Неделя</div><div style="padding:4px 8px;border-radius:7px;background:#a78bfa;color:#fff;font-size:10px;font-weight:600">Месяц</div></div></div>
+            <div class="scroll">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0"><i class="fa-solid fa-chevron-left" style="color:#8b8b95"></i><div style="color:#fff;font-size:14px;font-weight:700">Ноябрь 2025</div><i class="fa-solid fa-chevron-right" style="color:#8b8b95"></i></div>
+              <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px">
+                <div style="text-align:center;font-size:10px;color:#666;font-weight:600;padding:6px 0">Пн</div><div style="text-align:center;font-size:10px;color:#666;font-weight:600;padding:6px 0">Вт</div><div style="text-align:center;font-size:10px;color:#666;font-weight:600;padding:6px 0">Ср</div><div style="text-align:center;font-size:10px;color:#666;font-weight:600;padding:6px 0">Чт</div><div style="text-align:center;font-size:10px;color:#666;font-weight:600;padding:6px 0">Пт</div><div style="text-align:center;font-size:10px;color:#666;font-weight:600;padding:6px 0">Сб</div><div style="text-align:center;font-size:10px;color:#666;font-weight:600;padding:6px 0">Вс</div>
+                <div class="cal-day">27</div><div class="cal-day">28</div><div class="cal-day">29</div><div class="cal-day">30</div><div class="cal-day">31</div><div class="cal-day">1</div><div class="cal-day">2</div>
+                <div class="cal-day">3</div><div class="cal-day">4</div><div class="cal-day">5</div><div class="cal-day">6</div><div class="cal-day">7</div><div class="cal-day">8</div><div class="cal-day">9</div>
+                <div class="cal-day">10</div><div class="cal-day">11</div><div class="cal-day">12</div><div class="cal-day today">13</div><div class="cal-day has">14<span style="position:absolute;bottom:2px;width:4px;height:4px;border-radius:50%;background:#fbbf24"></span></div><div class="cal-day">15</div><div class="cal-day has">16<span style="position:absolute;bottom:2px;width:4px;height:4px;border-radius:50%;background:#ec4899"></span></div>
+                <div class="cal-day">17</div><div class="cal-day">18</div><div class="cal-day">19</div><div class="cal-day">20</div><div class="cal-day">21</div><div class="cal-day">22</div><div class="cal-day has">23<span style="position:absolute;bottom:2px;width:4px;height:4px;border-radius:50%;background:#6366f1"></span></div>
+                <div class="cal-day">24</div><div class="cal-day">25</div><div class="cal-day">26</div><div class="cal-day">27</div><div class="cal-day">28</div><div class="cal-day">29</div><div class="cal-day">30</div>
+              </div>
+              <div style="color:#8b8b95;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin:6px 0">События ноября</div>
+              <div class="sub-row" style="padding:10px"><div style="text-align:center;min-width:36px"><div style="color:#fbbf24;font-size:10px;font-weight:600">НОЯ</div><div style="color:#fff;font-size:16px;font-weight:700">14</div></div><div class="sub-logo" style="width:32px;height:32px;background:#ffcc00;color:#000;font-size:11px">Я</div><div style="flex:1"><div class="sub-name" style="font-size:12px">Яндекс Плюс</div><div class="sub-date" style="font-size:10px">399 ₽/мес</div></div></div>
+              <div class="sub-row" style="padding:10px"><div style="text-align:center;min-width:36px"><div style="color:#ec4899;font-size:10px;font-weight:600">НОЯ</div><div style="color:#fff;font-size:16px;font-weight:700">16</div></div><div class="sub-logo" style="width:32px;height:32px;background:#ff3333;font-size:11px">KP</div><div style="flex:1"><div class="sub-name" style="font-size:12px">Кинопоиск + VK</div><div class="sub-date" style="font-size:10px">498 ₽ · 2 списания</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 13: Profile + Settings -->
+    <div class="slide" style="background:linear-gradient(135deg,#0f0f1a,#1a1a2e)" data-slide="12">
+      <div style="display:none">13 / 13</div>
+      <div class="slide-label">13 · Профиль</div>
+      <div class="slide-sub">Настройки и кастомизация</div>
+      <div style="display:flex;gap:24px;align-items:center">
+        <div class="phone dash-bg">
+          <div class="status-bar"><span>9:41</span><div class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div></div>
+          <div class="screen-body">
+            <div class="scroll">
+              <div style="text-align:center;margin:14px 0 18px">
+                <div style="width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#ec4899);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:32px;font-weight:700;position:relative;margin-bottom:10px">А<div style="position:absolute;bottom:0;right:0;width:26px;height:26px;border-radius:50%;background:#0b0b0f;border:2px solid #a78bfa;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-camera" style="color:#a78bfa;font-size:10px"></i></div></div>
+                <div style="color:#fff;font-size:18px;font-weight:700">Алексей Иванов</div>
+                <div style="color:#8b8b95;font-size:12px;margin-top:2px">+7 900 123 45 67</div>
+                <div class="chip" style="margin-top:8px;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#78350f"><i class="fa-solid fa-crown"></i>Тариф Бизнес</div>
+              </div>
+              <div class="profile-item"><div class="profile-ico" style="background:linear-gradient(135deg,#6366f1,#a78bfa)"><i class="fa-solid fa-box-archive"></i></div><div style="flex:1"><div style="color:#fff;font-size:13px;font-weight:600">Свои подписки</div><div style="color:#8b8b95;font-size:10px">2 · 1 284 подписчика</div></div><i class="fa-solid fa-chevron-right" style="color:#444"></i></div>
+              <div class="profile-item"><div class="profile-ico" style="background:linear-gradient(135deg,#ec4899,#f43f5e)"><i class="fa-solid fa-people-roof"></i></div><div style="flex:1"><div style="color:#fff;font-size:13px;font-weight:600">Семейный аккаунт</div><div style="color:#8b8b95;font-size:10px">3 участника</div></div><i class="fa-solid fa-chevron-right" style="color:#444"></i></div>
+              <div class="profile-item"><div class="profile-ico" style="background:linear-gradient(135deg,#f59e0b,#dc2626)"><i class="fa-solid fa-palette"></i></div><div style="flex:1"><div style="color:#fff;font-size:13px;font-weight:600">Кастомизация</div><div style="color:#8b8b95;font-size:10px">Темы и цвета</div></div><i class="fa-solid fa-chevron-right" style="color:#444"></i></div>
+              <div class="profile-item"><div class="profile-ico" style="background:linear-gradient(135deg,#10b981,#059669)"><i class="fa-solid fa-file-export"></i></div><div style="flex:1"><div style="color:#fff;font-size:13px;font-weight:600">Экспорт данных</div><div style="color:#8b8b95;font-size:10px">CSV, PDF</div></div><i class="fa-solid fa-chevron-right" style="color:#444"></i></div>
+              <div class="profile-item"><div class="profile-ico" style="background:rgba(255,255,255,.1)"><i class="fa-solid fa-gear"></i></div><div style="flex:1"><div style="color:#fff;font-size:13px;font-weight:600">Настройки</div></div><i class="fa-solid fa-chevron-right" style="color:#444"></i></div>
+              <div class="profile-item" style="background:rgba(239,68,68,.08)"><div class="profile-ico" style="background:rgba(239,68,68,.2)"><i class="fa-solid fa-right-from-bracket" style="color:#f87171"></i></div><div style="flex:1"><div style="color:#f87171;font-size:13px;font-weight:600">Выйти</div></div></div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-item nav-link" data-go="4"><i class="fa-solid fa-house"></i><span>Главная</span></div>
+              <div class="tab-item nav-link" data-go="7"><i class="fa-solid fa-list"></i><span>Подписки</span></div>
+              <div class="tab-plus nav-link" data-go="8"><i class="fa-solid fa-plus"></i></div>
+              <div class="tab-item nav-link" data-go="10"><i class="fa-solid fa-newspaper"></i><span>Лента</span></div>
+              <div class="tab-item active nav-link" data-go="12"><i class="fa-solid fa-user"></i><span>Профиль</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="phone dash-bg">
+          <div class="status-bar"><span>9:41</span><div class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div></div>
+          <div class="screen-body">
+            <div style="padding:10px 18px;display:flex;align-items:center;gap:10px"><div class="nav-link" data-go="12" style="width:36px;height:36px;border-radius:12px;background:rgba(30,30,40,.8);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-arrow-left" style="color:#fff;font-size:14px"></i></div><div style="color:#fff;font-size:17px;font-weight:700">Настройки</div></div>
+            <div class="scroll">
+              <div style="color:#8b8b95;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin:6px 0 8px">Уведомления о списаниях</div>
+              <div class="card" style="padding:12px">
+                <div style="color:#fff;font-size:12px;font-weight:600;margin-bottom:8px">Когда напоминать</div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap">
+                  <div class="cat-chip active">За 7 дней</div>
+                  <div class="cat-chip active">За 3 дня</div>
+                  <div class="cat-chip">За 1 день</div>
+                  <div class="cat-chip">За 2 часа</div>
+                </div>
+              </div>
+              <div class="card" style="padding:12px;margin-top:10px">
+                <div style="color:#fff;font-size:12px;font-weight:600;margin-bottom:8px">Канал уведомлений</div>
+                <div style="display:flex;flex-direction:column;gap:6px">
+                  <div style="display:flex;align-items:center;gap:10px;padding:8px;background:rgba(0,0,0,.2);border-radius:10px"><i class="fa-solid fa-mobile-screen" style="color:#a78bfa"></i><span style="color:#fff;font-size:12px;flex:1">Push-уведомления</span><div style="width:34px;height:20px;border-radius:12px;background:#a78bfa;position:relative"><div style="width:16px;height:16px;border-radius:50%;background:#fff;position:absolute;top:2px;right:2px"></div></div></div>
+                  <div style="display:flex;align-items:center;gap:10px;padding:8px;background:rgba(0,0,0,.2);border-radius:10px"><i class="fa-solid fa-envelope" style="color:#60a5fa"></i><span style="color:#fff;font-size:12px;flex:1">Email</span><div style="width:34px;height:20px;border-radius:12px;background:#a78bfa;position:relative"><div style="width:16px;height:16px;border-radius:50%;background:#fff;position:absolute;top:2px;right:2px"></div></div></div>
+                  <div style="display:flex;align-items:center;gap:10px;padding:8px;background:rgba(0,0,0,.2);border-radius:10px"><i class="fa-solid fa-calendar" style="color:#34d399"></i><span style="color:#fff;font-size:12px;flex:1">Встроенный календарь</span><div style="width:34px;height:20px;border-radius:12px;background:rgba(255,255,255,.1);position:relative"><div style="width:16px;height:16px;border-radius:50%;background:#8b8b95;position:absolute;top:2px;left:2px"></div></div></div>
+                </div>
+              </div>
+              <div style="color:#8b8b95;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin:14px 0 8px">Безопасность</div>
+              <div class="profile-item"><div class="profile-ico" style="background:linear-gradient(135deg,#6366f1,#a78bfa)"><i class="fa-solid fa-fingerprint"></i></div><div style="flex:1"><div style="color:#fff;font-size:12px;font-weight:600">Отпечаток пальца</div><div style="color:#8b8b95;font-size:10px">Быстрый вход</div></div><div style="width:34px;height:20px;border-radius:12px;background:#a78bfa;position:relative"><div style="width:16px;height:16px;border-radius:50%;background:#fff;position:absolute;top:2px;right:2px"></div></div></div>
+              <div class="profile-item"><div class="profile-ico" style="background:linear-gradient(135deg,#10b981,#059669)"><i class="fa-solid fa-face-viewfinder"></i></div><div style="flex:1"><div style="color:#fff;font-size:12px;font-weight:600">Face ID</div><div style="color:#8b8b95;font-size:10px">Распознавание лица</div></div><div style="width:34px;height:20px;border-radius:12px;background:#a78bfa;position:relative"><div style="width:16px;height:16px;border-radius:50%;background:#fff;position:absolute;top:2px;right:2px"></div></div></div>
+              <div class="profile-item"><div class="profile-ico" style="background:rgba(255,255,255,.1)"><i class="fa-solid fa-key"></i></div><div style="flex:1"><div style="color:#fff;font-size:12px;font-weight:600">Изменить PIN-код</div></div><i class="fa-solid fa-chevron-right" style="color:#444"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <!-- END EDITABLE: Slides -->
+
+  <!-- PROTECTED: Navigation Bar -->
+  <div class="bar">
+    <button id="btnPrev" onclick="prevSlide()" disabled title="Previous" class="btn"><i class="fa-solid fa-backward"></i></button>
+    <button id="btnSpace" onclick="nextSlide()" title="Space" class="btn" style="padding:6px 20px"><i class="fa-solid fa-play" style="font-size:11px"></i></button>
+    <button id="btnNext" onclick="nextSlide()" title="Next" class="btn"><i class="fa-solid fa-forward"></i></button>
+    <span class="counter" id="slideCounter">1 / 13</span>
+    <button id="btnFullscreen" onclick="toggleFullscreen()" title="Fullscreen (F)" class="btn"><i class="fa-solid fa-expand"></i></button>
+    <div style="position:relative" id="exportWrapper">
+      <button onclick="toggleExportMenu()" title="Export" class="btn"><i class="fa-solid fa-download"></i></button>
+      <div class="xmenu" id="exportMenu">
+        <div style="padding:6px 12px;font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.1em;font-weight:600">Скачать как</div>
+        <button class="xi" onclick="exportPPTX()"><i class="fa-solid fa-file-powerpoint" style="color:#d04423"></i>PowerPoint<span class="ext">.pptx</span></button>
+        <button class="xi" onclick="exportPDF()"><i class="fa-solid fa-file-pdf" style="color:#e44"></i>PDF<span class="ext">.pdf</span></button>
+        <button class="xi" onclick="exportImages()"><i class="fa-solid fa-image" style="color:#8b5cf6"></i>Изображения<span class="ext">.png</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROTECTED: Toast + Modal -->
+  <div class="toast" id="toast"></div>
+  <div class="modal-overlay" id="pptxModal" onclick="if(event.target===this)closePptxModal()">
+    <div class="modal">
+      <h3><i class="fa-solid fa-file-powerpoint" style="color:#d04423;margin-right:8px"></i>Экспорт в PPTX</h3>
+      <p>Для генерации pptx попросите нейросеть реализовать экспорт в pptx. Презентации с таким экспортом весят больше и стоят дороже. Используйте модель Max, бюджетные модели допускают ошибки.</p>
+      <button class="modal-btn primary" onclick="closePptxModal()">Понятно</button>
+    </div>
+  </div>
+
+  <!-- PROTECTED: Navigation + Export Scripts — DO NOT MODIFY -->
+  <script>
+    let cur=0; const total=13;
+    const sl=document.querySelectorAll(".slide");
+    const $=id=>document.getElementById(id);
+    const bPrev=$("btnPrev"),bNext=$("btnNext"),bSpace=$("btnSpace"),bFs=$("btnFullscreen");
+    const counter=$("slideCounter"),prog=$("progressFill");
+
+    function upd(){
+      sl.forEach((s,i)=>{s.classList.remove("active","prev");if(i===cur)s.classList.add("active");else if(i<cur)s.classList.add("prev");});
+      bPrev.disabled=cur===0;bNext.disabled=bSpace.disabled=cur===total-1;
+      counter.textContent=cur+1+" / "+total;prog.style.width=((cur+1)/total)*100+"%";
+    }
+    function go(d){const n=cur+d;if(n>=0&&n<total){cur=n;upd();}}
+    function nextSlide(){go(1);}
+    function prevSlide(){go(-1);}
+    function toggleFullscreen(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}
+    function toggleExportMenu(){xMenu.classList.toggle("open");}
+
+    document.addEventListener("fullscreenchange",()=>{bFs.style.opacity=document.fullscreenElement?"0.6":"1";});
+    document.addEventListener("click",e=>{if(!xWrap.contains(e.target))xMenu.classList.remove("open");});
+    document.addEventListener("keydown",e=>{
+      const m={ArrowRight:1,PageDown:1," ":1,ArrowLeft:-1,PageUp:-1};
+      if(m[e.key]!==undefined){e.preventDefault();go(m[e.key]);}
+      else if(e.key==="Home"){e.preventDefault();cur=0;upd();}
+      else if(e.key==="End"){e.preventDefault();cur=total-1;upd();}
+      else if(e.key==="f"||e.key==="F"){e.preventDefault();toggleFullscreen();}
+    });
+
+    const xMenu=$("exportMenu"),xWrap=$("exportWrapper");
+    upd();
+
+    // Interactive prototype: navigate via data-go attributes
+    document.addEventListener("click",e=>{
+      const t=e.target.closest("[data-go]");
+      if(t){
+        const n=parseInt(t.getAttribute("data-go"),10);
+        if(!isNaN(n)&&n>=0&&n<total){e.stopPropagation();cur=n;upd();}
+      }
+    });
+
+    function showToast(msg,icon="fa-circle-check"){const t=$("toast");t.innerHTML='<i class="fa-solid '+icon+'" style="color:#4ade80"></i> '+msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3000);}
+    function downloadBlob(b,name){const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(u),1000);}
+
+    async function captureSlides(){
+      const saved=cur,out=[];
+      for(let i=0;i<total;i++){
+        sl.forEach((s,j)=>{s.style.transition="none";s.classList.remove("active","prev");if(j===i)s.classList.add("active");else if(j<i)s.classList.add("prev");});
+        void sl[i].offsetHeight;await new Promise(r=>setTimeout(r,150));
+        const cv=await html2canvas(sl[i],{scale:2,useCORS:true,backgroundColor:null});
+        out.push(cv);
+      }
+      sl.forEach(s=>s.style.transition="");cur=saved;upd();
+      return out;
+    }
+
+    function exportPPTX(){xMenu.classList.remove("open");$("pptxModal").classList.add("open");}
+    function closePptxModal(){$("pptxModal").classList.remove("open");}
+
+    async function exportPDF(){
+      xMenu.classList.remove("open");showToast("Подготовка PDF...","fa-spinner fa-spin");
+      try{
+        const caps=await captureSlides();
+        const fr=document.createElement("iframe");fr.style.cssText="position:fixed;left:-9999px;top:0;width:0;height:0;border:none;";document.body.appendChild(fr);
+        let h='<!DOCTYPE html><html><head><title>PDF</title><style>@page{size:landscape;margin:0}*{margin:0;padding:0}.p{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;page-break-after:always;background:#fff}.p:last-child{page-break-after:auto}.p img{max-width:100%;max-height:100%}</style></head><body>';
+        for(const c of caps)h+='<div class="p"><img src="'+c.toDataURL("image/jpeg",.92)+'"></div>';
+        h+="</body></html>";fr.contentDocument.open();fr.contentDocument.write(h);fr.contentDocument.close();
+        await new Promise(r=>setTimeout(r,500));fr.contentWindow.print();
+        setTimeout(()=>document.body.removeChild(fr),10000);showToast("Выберите «Сохранить как PDF»","fa-circle-info");
+      }catch(e){showToast("Ошибка: "+e.message,"fa-circle-xmark");}
+    }
+
+    async function exportImages(){
+      xMenu.classList.remove("open");showToast("Генерация изображений...","fa-spinner fa-spin");
+      try{const caps=await captureSlides();for(let i=0;i<caps.length;i++){const b=await new Promise(r=>caps[i].toBlob(r,"image/png"));downloadBlob(b,"slide-"+(i+1)+".png");await new Promise(r=>setTimeout(r,300));}showToast(caps.length+" изображений скачано!");
+      }catch(e){showToast("Ошибка: "+e.message,"fa-circle-xmark");}
+    }
+  </script>
+</body>
+</html>
